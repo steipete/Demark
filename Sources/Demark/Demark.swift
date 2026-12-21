@@ -100,11 +100,7 @@ public final class Demark {
 
             let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
             let compact = trimmed.filter { $0 != " " && $0 != "\t" }
-            if compact.count >= 3,
-               let first = compact.first,
-               "-*_".contains(first),
-               compact.allSatisfy({ $0 == first })
-            {
+            if let mark = compact.first, "-*_".contains(mark), compact.count >= 3, compact.allSatisfy({ $0 == mark }) {
                 return rawLine
             }
 

@@ -3,31 +3,13 @@ import Testing
 
 @MainActor
 struct DemarkServiceEdgeCasesTests {
-    @Test("Empty input throws emptyResult")
-    func emptyInputThrows() async {
-        let service = Demark()
-
+    @Test(arguments: ["", "   \n\t  "])
+    func emptyInputThrows(_ html: String) async throws {
         do {
-            _ = try await service.convertToMarkdown("")
-            #expect(Bool(false), "Expected DemarkError.emptyResult for empty input")
+            _ = try await Demark().convertToMarkdown(html)
+            Issue.record("Expected emptyResult")
         } catch DemarkError.emptyResult {
-            #expect(Bool(true))
-        } catch {
-            #expect(Bool(false), "Unexpected error: \(error)")
-        }
-    }
-
-    @Test("Whitespace input throws emptyResult")
-    func whitespaceInputThrows() async {
-        let service = Demark()
-
-        do {
-            _ = try await service.convertToMarkdown("   \n\t  ")
-            #expect(Bool(false), "Expected DemarkError.emptyResult for whitespace input")
-        } catch DemarkError.emptyResult {
-            #expect(Bool(true))
-        } catch {
-            #expect(Bool(false), "Unexpected error: \(error)")
+            return
         }
     }
 

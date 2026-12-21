@@ -20,13 +20,6 @@ import SwiftUI
             }
         }
 
-        private var iOSContentSelectorBinding: Binding<String> {
-            Binding(
-                get: { urlLoadingOptions.contentSelector ?? "" },
-                set: { urlLoadingOptions.contentSelector = $0.isEmpty ? nil : $0 }
-            )
-        }
-
         var iOSLayout: some View {
             NavigationStack {
                 ScrollView {
@@ -83,7 +76,7 @@ import SwiftUI
                                             .font(.caption)
                                             .foregroundColor(.secondary)
 
-                                        TextField("e.g., article, main", text: iOSContentSelectorBinding)
+                                        TextField("e.g., article, main", text: contentSelectorBinding)
                                             .font(.system(.body, design: .monospaced))
                                             .textFieldStyle(.roundedBorder)
                                             .autocapitalization(.none)
@@ -109,14 +102,11 @@ import SwiftUI
                                     Text("Engine")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
-                                    Picker("Engine", selection: $selectedEngine) {
+                                    Picker("Engine", selection: $options.engine) {
                                         Text("Turndown").tag(ConversionEngine.turndown)
                                         Text("html-to-md").tag(ConversionEngine.htmlToMd)
                                     }
                                     .pickerStyle(.segmented)
-                                    .onChange(of: selectedEngine) { newValue in
-                                        options.engine = newValue
-                                    }
                                 }
 
                                 VStack(alignment: .leading, spacing: 8) {
@@ -128,8 +118,8 @@ import SwiftUI
                                         Text("Setext").tag(DemarkHeadingStyle.setext)
                                     }
                                     .pickerStyle(.segmented)
-                                    .disabled(selectedEngine == .htmlToMd)
-                                    .opacity(selectedEngine == .htmlToMd ? 0.5 : 1.0)
+                                    .disabled(options.engine == .htmlToMd)
+                                    .opacity(options.engine == .htmlToMd ? 0.5 : 1.0)
                                 }
 
                                 VStack(alignment: .leading, spacing: 8) {
@@ -153,12 +143,12 @@ import SwiftUI
                                         Text("Indented").tag(DemarkCodeBlockStyle.indented)
                                     }
                                     .pickerStyle(.segmented)
-                                    .disabled(selectedEngine == .htmlToMd)
-                                    .opacity(selectedEngine == .htmlToMd ? 0.5 : 1.0)
+                                    .disabled(options.engine == .htmlToMd)
+                                    .opacity(options.engine == .htmlToMd ? 0.5 : 1.0)
                                 }
                             }
 
-                            if selectedEngine == .htmlToMd {
+                            if options.engine == .htmlToMd {
                                 Text("Note: html-to-md only supports ATX headings and fenced code blocks")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
