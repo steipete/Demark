@@ -498,17 +498,17 @@ struct ContentView: View {
 
     private var platformBackgroundColor: Color {
         #if os(macOS)
-            return Color(NSColor.textBackgroundColor)
+            Color(NSColor.textBackgroundColor)
         #else
-            return Color(.systemBackground)
+            Color(.systemBackground)
         #endif
     }
 
     private var platformControlBackgroundColor: Color {
         #if os(macOS)
-            return Color(NSColor.controlBackgroundColor)
+            Color(NSColor.controlBackgroundColor)
         #else
-            return Color(.secondarySystemBackground)
+            Color(.secondarySystemBackground)
         #endif
     }
 }

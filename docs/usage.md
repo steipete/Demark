@@ -6,7 +6,7 @@ Demark has one main-actor-isolated entry point with overloads for HTML strings a
 
 `Demark` is annotated with `@MainActor`, so create and call it from a main-actor context. The default Turndown engine keeps a reusable `WKWebView` on that actor. The `html-to-md` engine performs its JavaScriptCore work on a dedicated serial queue, but callers still enter through the main-actor-isolated public API.
 
-When `.turndown` fails, Demark retries the same conversion with `.htmlToMd`. Selecting `.htmlToMd` directly does not fall back to Turndown.
+When Turndown fails, Demark retries with `.htmlToMd`. Selecting `.htmlToMd` directly skips fallback. Cancelling a task throws `CancellationError` and skips any remaining fallback or result delivery. JavaScript already running can finish before the caller receives the error.
 
 Both JavaScript libraries are bundled as package resources. Demark has no external Swift Package dependencies and does not download conversion code at runtime.
 
@@ -52,7 +52,7 @@ The URL overload accepts only HTTP and HTTPS URLs. It creates an ephemeral `WKWe
 
 | URL loading option | Default | Behavior |
 |---|---:|---|
-| `timeout` | 30 seconds | Maximum navigation time |
+| `timeout` | 30 seconds | Time limit for navigation, idle waiting and extraction. Large finite delays are capped at the signed 64-bit nanosecond limit. |
 | `waitForIdle` | `true` | Polls the document ready state after navigation |
 | `idleDelay` | 0.5 seconds | Additional delay before extraction |
 | `contentSelector` | `nil` | Extracts the first matching element instead of the full document |

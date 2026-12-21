@@ -30,129 +30,30 @@ public enum ConversionEngine: String, Sendable {
     case htmlToMd
 }
 
-/// Conversion options for HTML to Markdown transformation
-///
-/// This struct provides configuration options that control how HTML elements are converted to Markdown.
-/// Options are mapped to the appropriate JavaScript library based on the selected engine.
-///
-/// ## Basic Options
-///
-/// - `engine`: Conversion engine to use (Turndown.js or html-to-md)
-/// - `headingStyle`: Controls how headings are converted (Turndown only)
-/// - `bulletListMarker`: Sets the character used for unordered list items
-/// - `codeBlockStyle`: Determines how code blocks are formatted (Turndown only)
-///
-/// ## Engine-Specific Options
-///
-/// - `skipTags`: Tags to skip (keep content, remove tag) - html-to-md feature mapped to Turndown
-/// - `ignoreTags`: Tags to completely ignore (remove tag and content)
-/// - `emptyTags`: Tags to render as empty (keep children only) - html-to-md only
-///
-/// ## Example Usage
-///
-/// ```swift
-/// // Use default options with Turndown
-/// let defaultOptions = DemarkOptions()
-///
-/// // Use html-to-md for faster conversion
-/// let fastOptions = DemarkOptions(engine: .htmlToMd)
-///
-/// // Custom configuration
-/// let customOptions = DemarkOptions(
-///     engine: .turndown,
-///     headingStyle: .setext,
-///     bulletListMarker: "*",
-///     codeBlockStyle: .indented
-/// )
-///
-/// let markdown = try await demark.convertToMarkdown(html, options: customOptions)
-/// ```
+/// Options shared by both conversion engines.
 public struct DemarkOptions: Sendable {
-    /// Default configuration with commonly used settings
-    ///
-    /// Provides a sensible default configuration:
-    /// - ATX-style headings (`# Heading`)
-    /// - Dash bullets (`- Item`)
-    /// - Fenced code blocks (```)
+    /// Turndown with ATX headings, dash bullets and fenced code.
     public static let `default` = DemarkOptions()
 
-    /// Controls how HTML headings are converted to Markdown
-    ///
-    /// - `.atx`: Uses `#` prefix style (e.g., `# Heading 1`, `## Heading 2`)
-    /// - `.setext`: Uses underline style for H1/H2 (e.g., `Heading\n=======`)
-    ///
-    /// **Default:** `.atx`
-    ///
-    /// **Turndown.js equivalent:** `headingStyle`
-    public var headingStyle: DemarkHeadingStyle = .atx
+    /// Use ATX or Setext headings with Turndown.
+    public var headingStyle: DemarkHeadingStyle
 
-    /// Character used for unordered list items
-    ///
-    /// Valid values: `"-"`, `"+"`, or `"*"`
-    ///
-    /// **Default:** `"-"`
-    ///
-    /// **Turndown.js equivalent:** `bulletListMarker`
-    ///
-    /// ## Examples
-    /// - `"-"` produces: `- List item`
-    /// - `"*"` produces: `* List item`
-    /// - `"+"` produces: `+ List item`
-    public var bulletListMarker: String = "-"
+    /// The marker for unordered lists (`-`, `+` or `*`).
+    public var bulletListMarker: String
 
-    /// Controls how code blocks are formatted in Markdown
-    ///
-    /// - `.fenced`: Uses triple backticks (```) for code blocks
-    /// - `.indented`: Uses 4-space indentation for code blocks
-    ///
-    /// **Default:** `.fenced`
-    ///
-    /// **Turndown.js equivalent:** `codeBlockStyle`
-    ///
-    /// ## Examples
-    /// - `.fenced`:
-    ///   ```
-    ///   ```javascript
-    ///   console.log('hello');
-    ///   ```
-    ///   ```
-    /// - `.indented`:
-    ///   ```
-    ///       console.log('hello');
-    ///   ```
-    public var codeBlockStyle: DemarkCodeBlockStyle = .fenced
+    /// Use fenced or indented code blocks with Turndown.
+    public var codeBlockStyle: DemarkCodeBlockStyle
 
-    /// Conversion engine to use
-    ///
-    /// - `.turndown`: Full-featured, handles complex/malformed HTML well
-    /// - `.htmlToMd`: Lightweight and fast, best for valid HTML
-    ///
-    /// **Default:** `.turndown`
-    public var engine: ConversionEngine = .turndown
+    public var engine: ConversionEngine
 
-    /// Tags to skip (unwrap content, remove tag wrapper)
-    ///
-    /// These tags will be removed but their content will be preserved.
-    /// Works with both engines.
-    ///
-    /// **Default:** `[]`
-    public var skipTags: [String] = []
+    /// Turndown preserves these elements as HTML. With html-to-md, only their content remains.
+    public var skipTags: [String]
 
-    /// Tags to completely ignore (remove tag and all content)
-    ///
-    /// These tags and all their content will be removed from output.
-    /// Works with both engines.
-    ///
-    /// **Default:** `[]`
-    public var ignoreTags: [String] = []
+    /// Discard these tags and their contents.
+    public var ignoreTags: [String]
 
-    /// Tags to render as empty (html-to-md only)
-    ///
-    /// These tags will be emptied but their children will be processed.
-    /// Only works with html-to-md engine.
-    ///
-    /// **Default:** `[]`
-    public var emptyTags: [String] = []
+    /// Tags to process as empty elements in html-to-md.
+    public var emptyTags: [String]
 
     /// Create a new options value with custom configuration.
     public init(
@@ -176,29 +77,12 @@ public struct DemarkOptions: Sendable {
 
 // MARK: - URL Loading Options
 
-/// Options for loading URLs in a WebView before conversion
-///
-/// Controls how Demark loads web pages, including timeout behavior,
-/// JavaScript idle detection, and content extraction.
-///
-/// ## Example Usage
-///
-/// ```swift
-/// // Basic usage with defaults
-/// let markdown = try await demark.convertToMarkdown(url: url)
-///
-/// // Extract only article content with custom timeout
-/// let options = URLLoadingOptions(
-///     timeout: 60,
-///     contentSelector: "article"
-/// )
-/// let markdown = try await demark.convertToMarkdown(url: url, loadingOptions: options)
-/// ```
+/// Controls navigation, idle waiting and HTML extraction in a new ephemeral web view.
 public struct URLLoadingOptions: Sendable {
     /// Default configuration with sensible settings
     public static let `default` = URLLoadingOptions()
 
-    /// Maximum time to wait for page load (seconds)
+    /// Maximum time in seconds for navigation, idle waiting and extraction.
     public var timeout: TimeInterval
 
     /// Wait for JavaScript to settle after page load

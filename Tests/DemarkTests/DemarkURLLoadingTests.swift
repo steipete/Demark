@@ -6,6 +6,17 @@ private let liveURLTestsEnabled = ProcessInfo.processInfo.environment["DEMARK_LI
 
 @MainActor
 struct DemarkURLLoadingTests {
+    #if canImport(WebKit)
+        @Test
+        func durationBounds() {
+            #expect(clampedNanoseconds(.greatestFiniteMagnitude) == UInt64(Int64.max))
+            #expect(clampedNanoseconds(0.5) == 500_000_000)
+            #expect(clampedNanoseconds(-1) == 0)
+            #expect(clampedNanoseconds(.infinity) == nil)
+            #expect(clampedNanoseconds(.nan) == nil)
+        }
+    #endif
+
     // MARK: - Unit Tests: Invalid URL Schemes
 
     @Test("Invalid URL scheme - file:// rejected")
@@ -184,15 +195,13 @@ struct DemarkURLLoadingIntegrationTests {
         let service = Demark()
         let url = try #require(URL(string: "https://example.com"))
 
-        // example.com has a <div> container with the main content
-        let loadingOptions = URLLoadingOptions(
-            timeout: 30,
-            contentSelector: "div"
-        )
+        let loadingOptions = URLLoadingOptions(contentSelector: "p")
 
         let markdown = try await service.convertToMarkdown(url: url, loadingOptions: loadingOptions)
 
-        #expect(markdown.contains("Example Domain"))
+        #expect(!markdown.isEmpty)
+        #expect(!markdown.contains("iana.org"))
+        #expect(!markdown.contains("Example Domain"))
     }
 
     @Test("Content selector not found throws error")

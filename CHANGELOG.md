@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Throw `CancellationError` for cancelled HTML conversions on both engines and skip fallback after cancellation. Thanks @SebTardif! #15
+- Prevent very large finite URL timeouts and idle delays from overflowing during conversion to nanoseconds.
+
 ## [1.2.2] - 2026-11-15
 
 **Highlights:** HTML conversion now prevents JavaScript execution through custom skip-tag names, preserves content after closing `x-turndown` tags, and releases the html-to-md runtime after conversion.
