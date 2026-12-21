@@ -383,21 +383,9 @@ struct DemarkURLLoadingCancellationTests {
             try await service.convertToMarkdown(url: url, loadingOptions: loadingOptions)
         }
 
-        // Cancel quickly
-        try? await Task.sleep(nanoseconds: 100_000_000) // 100ms
+        try await Task.sleep(for: .milliseconds(100))
         task.cancel()
-
-        let result = await task.result
-        switch result {
-        case .success:
-            // Fast completion before cancel is OK
-            break
-        case let .failure(error):
-            // CancellationError or wrapped version is expected
-            let isCancellation = error is CancellationError ||
-                String(describing: error).contains("cancel")
-            #expect(isCancellation || error is DemarkError, "Expected cancellation or Demark error, got: \(error)")
-        }
+        await #expect(throws: CancellationError.self) { try await task.value }
     }
 }
 

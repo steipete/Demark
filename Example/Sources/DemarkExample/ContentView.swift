@@ -22,7 +22,6 @@ struct ContentView: View {
     @State var conversionError: String?
     @State var selectedTab: OutputTab = .source
     @State var options = DemarkOptions()
-    @State var selectedEngine: ConversionEngine = .turndown
     @State var urlLoadingOptions = URLLoadingOptions()
 
     private let demark = Demark()
@@ -94,8 +93,7 @@ struct ContentView: View {
         .frame(width: 140)
     }
 
-    @ViewBuilder
-    var inputEditor: some View {
+    @ViewBuilder var inputEditor: some View {
         switch inputMode {
         case .html:
             htmlInputEditor
@@ -158,7 +156,7 @@ struct ContentView: View {
         .padding(.horizontal)
     }
 
-    private var contentSelectorBinding: Binding<String> {
+    var contentSelectorBinding: Binding<String> {
         Binding(
             get: { urlLoadingOptions.contentSelector ?? "" },
             set: { urlLoadingOptions.contentSelector = $0.isEmpty ? nil : $0 }
@@ -191,15 +189,12 @@ struct ContentView: View {
                         .frame(width: 110, alignment: .trailing)
                         .foregroundColor(.secondary)
 
-                    Picker("", selection: $selectedEngine) {
+                    Picker("", selection: $options.engine) {
                         Text("Turndown (Full Featured)").tag(ConversionEngine.turndown)
                         Text("html-to-md (Fast)").tag(ConversionEngine.htmlToMd)
                     }
                     .pickerStyle(.segmented)
                     .frame(maxWidth: 300)
-                    .onChange(of: selectedEngine) { newValue in
-                        options.engine = newValue
-                    }
 
                     Spacer()
                 }
@@ -215,8 +210,8 @@ struct ContentView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(maxWidth: 300)
-                    .disabled(selectedEngine == .htmlToMd)
-                    .opacity(selectedEngine == .htmlToMd ? 0.5 : 1.0)
+                    .disabled(options.engine == .htmlToMd)
+                    .opacity(options.engine == .htmlToMd ? 0.5 : 1.0)
 
                     Spacer()
                 }
@@ -248,15 +243,15 @@ struct ContentView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(maxWidth: 300)
-                    .disabled(selectedEngine == .htmlToMd)
-                    .opacity(selectedEngine == .htmlToMd ? 0.5 : 1.0)
+                    .disabled(options.engine == .htmlToMd)
+                    .opacity(options.engine == .htmlToMd ? 0.5 : 1.0)
 
                     Spacer()
                 }
             }
             .font(.caption)
 
-            if selectedEngine == .htmlToMd {
+            if options.engine == .htmlToMd {
                 Text("Note: html-to-md only supports ATX headings and fenced code blocks")
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -427,60 +422,31 @@ struct ContentView: View {
 
     @MainActor
     func performConversion() {
-        switch inputMode {
-        case .html:
-            convertHTML()
-        case .url:
-            convertURL()
-        }
-    }
-
-    @MainActor
-    func convertHTML() {
-        guard !htmlInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-
-        isConverting = true
-        conversionError = nil
-
-        Task {
-            do {
-                let result = try await demark.convertToMarkdown(htmlInput, options: options)
-                markdownOutput = result
-                conversionError = nil
-            } catch {
-                conversionError = error.localizedDescription
-                markdownOutput = ""
-            }
-
-            isConverting = false
-        }
-    }
-
-    @MainActor
-    func convertURL() {
-        guard let url = URL(string: urlInput) else {
+        let mode = inputMode
+        let input = mode == .html ? htmlInput : urlInput
+        guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let url = mode == .url ? URL(string: input) : nil
+        if mode == .url, url == nil {
             conversionError = "Invalid URL"
             return
         }
 
         isConverting = true
         conversionError = nil
-
         Task {
+            defer { isConverting = false }
             do {
-                let result = try await demark.convertToMarkdown(
-                    url: url,
-                    options: options,
-                    loadingOptions: urlLoadingOptions
-                )
-                markdownOutput = result
-                conversionError = nil
+                if let url {
+                    markdownOutput = try await demark.convertToMarkdown(
+                        url: url, options: options, loadingOptions: urlLoadingOptions
+                    )
+                } else {
+                    markdownOutput = try await demark.convertToMarkdown(input, options: options)
+                }
             } catch {
                 conversionError = error.localizedDescription
                 markdownOutput = ""
             }
-
-            isConverting = false
         }
     }
 

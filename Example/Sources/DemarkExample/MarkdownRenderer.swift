@@ -7,26 +7,6 @@
 
 import SwiftUI
 
-// MARK: - Cross-platform Color Extension
-
-#if os(iOS)
-    import UIKit
-
-    extension Color {
-        static var textBackgroundColor: Color {
-            Color(UIColor.secondarySystemBackground)
-        }
-    }
-#else
-    import AppKit
-
-    extension Color {
-        static var textBackgroundColor: Color {
-            Color(NSColor.textBackgroundColor)
-        }
-    }
-#endif
-
 struct MarkdownRenderer: View {
     let markdown: String
 
@@ -53,8 +33,6 @@ struct MarkdownRenderer: View {
             renderBlockquote(element.content)
         case .horizontalRule:
             renderHorizontalRule()
-        case .table:
-            renderTable(element.tableData)
         }
     }
 
@@ -142,73 +120,7 @@ struct MarkdownRenderer: View {
             .padding(.vertical, 16)
     }
 
-    @ViewBuilder
-    private func renderTable(_ tableData: TableData?) -> some View {
-        if let table = tableData {
-            VStack(spacing: 0) {
-                // Header
-                if !table.headers.isEmpty {
-                    renderTableHeader(table.headers)
-                }
-
-                // Rows
-                ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                    renderTableRow(row)
-                }
-            }
-            .cornerRadius(8)
-        } else {
-            Text("Invalid table data")
-                .foregroundColor(.secondary)
-        }
-    }
-
-    private func renderTableHeader(_ headers: [String]) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Array(headers.enumerated()), id: \.offset) { index, header in
-                Text(parseInlineMarkdown(header))
-                    .font(.headline)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.secondary.opacity(0.1))
-
-                if index < headers.count - 1 {
-                    Divider()
-                }
-            }
-        }
-        .overlay(
-            Rectangle()
-                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-        )
-    }
-
-    private func renderTableRow(_ row: [String]) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Array(row.enumerated()), id: \.offset) { index, cell in
-                Text(parseInlineMarkdown(cell))
-                    .font(.body)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                if index < row.count - 1 {
-                    Divider()
-                }
-            }
-        }
-        .background(Color.textBackgroundColor)
-        .overlay(
-            Rectangle()
-                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-        )
-    }
-
-    // MARK: - Inline Markdown Parsing (Simplified)
-
     private func parseInlineMarkdown(_ text: String) -> AttributedString {
-        // For the example app, we'll use a simplified approach
-        // In a production app, you might want to use a proper markdown parser
-
         var result = text
 
         // Remove markdown syntax for basic rendering
@@ -261,7 +173,6 @@ struct MarkdownElement {
     let type: ElementType
     let content: String
     let items: [String]
-    let tableData: TableData?
 
     enum ElementType {
         case heading(Int)
@@ -270,23 +181,15 @@ struct MarkdownElement {
         case codeBlock(String?) // language
         case blockquote
         case horizontalRule
-        case table
     }
 
-    init(type: ElementType, content: String = "", items: [String] = [], tableData: TableData? = nil) {
+    init(type: ElementType, content: String = "", items: [String] = []) {
         self.type = type
         self.content = content
         self.items = items
-        self.tableData = tableData
     }
 }
 
-struct TableData {
-    let headers: [String]
-    let rows: [[String]]
-}
-
-/// Simple markdown parser for demonstration
 func parseMarkdown(_ markdown: String) -> [MarkdownElement] {
     var parser = MarkdownParser(lines: markdown.components(separatedBy: .newlines))
     return parser.parse()
@@ -312,8 +215,8 @@ private struct MarkdownParser {
                 || handleCodeBlock(line)
                 || handleBlockquote(line)
                 || handleHorizontalRule(line)
-                || handleUnorderedList(line)
-                || handleOrderedList(line)
+                || handleList(line, ordered: false)
+                || handleList(line, ordered: true)
             if handled {
                 index += 1
                 continue
@@ -375,41 +278,25 @@ private struct MarkdownParser {
         return true
     }
 
-    private mutating func handleUnorderedList(_ line: String) -> Bool {
-        guard line.hasPrefix("- ") || line.hasPrefix("* ") || line.hasPrefix("+ ") else { return false }
-        flushParagraph()
-        var listItems: [String] = []
-        while index < lines.count {
-            let listLine = lines[index].trimmingCharacters(in: .whitespaces)
-            if listLine.hasPrefix("- ") || listLine.hasPrefix("* ") || listLine.hasPrefix("+ ") {
-                let item = String(listLine.dropFirst(2)).trimmingCharacters(in: .whitespaces)
-                listItems.append(item)
-                index += 1
-            } else {
-                break
+    private mutating func handleList(_ line: String, ordered: Bool) -> Bool {
+        func item(_ line: String) -> String? {
+            if ordered {
+                guard let marker = line.range(of: #"^\d+\. "#, options: .regularExpression) else { return nil }
+                return String(line[marker.upperBound...])
             }
+            guard line.hasPrefix("- ") || line.hasPrefix("* ") || line.hasPrefix("+ ") else { return nil }
+            return String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
         }
-        elements.append(MarkdownElement(type: .list(false), items: listItems))
-        index -= 1
-        return true
-    }
 
-    private mutating func handleOrderedList(_ line: String) -> Bool {
-        guard line.range(of: #"^\d+\. "#, options: .regularExpression) != nil else { return false }
+        guard let first = item(line) else { return false }
         flushParagraph()
-        var listItems: [String] = []
-        while index < lines.count {
-            let listLine = lines[index].trimmingCharacters(in: .whitespaces)
-            if listLine.range(of: #"^\d+\. "#, options: .regularExpression) != nil {
-                let item = listLine.replacingOccurrences(of: #"^\d+\. "#, with: "", options: .regularExpression)
-                listItems.append(item)
-                index += 1
-            } else {
-                break
-            }
+        var items = [first]
+        while index + 1 < lines.count {
+            guard let next = item(lines[index + 1].trimmingCharacters(in: .whitespaces)) else { break }
+            items.append(next)
+            index += 1
         }
-        elements.append(MarkdownElement(type: .list(true), items: listItems))
-        index -= 1
+        elements.append(MarkdownElement(type: .list(ordered), items: items))
         return true
     }
 }

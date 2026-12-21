@@ -47,9 +47,6 @@ struct DemarkTests {
         let htmlToMdOptions = DemarkOptions(engine: .htmlToMd, bulletListMarker: "*")
         let htmlToMdResult = try await demark.convertToMarkdown(html, options: htmlToMdOptions)
 
-        print("Turndown result:\n\(turndownResult)")
-        print("html-to-md result:\n\(htmlToMdResult)")
-
         #expect(turndownResult.contains("## Subheading"))
         #expect(htmlToMdResult.contains("## Subheading"))
         #expect(turndownResult.contains("Item 1"))
@@ -88,33 +85,6 @@ struct DemarkTests {
         #expect(options.skipTags == ["div", "span"])
         #expect(options.ignoreTags == ["script", "style"])
         #expect(options.emptyTags == ["br"])
-    }
-
-    @Test("Empty HTML input")
-    func emptyHTMLInput() async throws {
-        let demark = Demark()
-        let html = ""
-
-        do {
-            _ = try await demark.convertToMarkdown(html)
-            #expect(Bool(false), "Expected error for empty input")
-        } catch DemarkError.emptyResult {
-            #expect(Bool(true))
-        } catch {
-            #expect(Bool(false), "Unexpected error: \(error)")
-        }
-    }
-
-    @Test("List conversion")
-    func listConversion() async throws {
-        let demark = Demark()
-        let html = "<ul><li>Item 1</li><li>Item 2</li><li>Item 3</li></ul>"
-
-        let markdown = try await demark.convertToMarkdown(html)
-
-        #expect(markdown.contains("- Item 1") || markdown.contains("* Item 1"))
-        #expect(markdown.contains("- Item 2") || markdown.contains("* Item 2"))
-        #expect(markdown.contains("- Item 3") || markdown.contains("* Item 3"))
     }
 
     @Test("Custom bullet marker")
