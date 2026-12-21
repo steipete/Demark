@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [1.2.3] - 2026-12-21
+
+**Highlights:** Both engines now throw `CancellationError` when you cancel an HTML conversion. Large URL timeouts and idle delays no longer overflow.
+
 - Throw `CancellationError` for cancelled HTML conversions on both engines and skip fallback after cancellation. Thanks @SebTardif! #15
 - Prevent very large finite URL timeouts and idle delays from overflowing during conversion to nanoseconds.
 
