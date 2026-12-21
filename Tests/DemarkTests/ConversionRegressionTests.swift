@@ -47,6 +47,14 @@ struct ConversionRegressionTests {
 
     #if canImport(JavaScriptCore)
         @Test
+        func htmlToMdKeepsCodeLineBreaks() async throws {
+            let markdown = try await Demark().convertToMarkdown(
+                "<pre><code>a\r\nb\rc\n</code></pre>", options: DemarkOptions(engine: .htmlToMd)
+            )
+            #expect(markdown.contains("a\nb\nc"))
+        }
+
+        @Test
         func htmlToMdRuntimeIsReleased() async throws {
             weak var reference: HTMLToMdRuntime?
             do {
