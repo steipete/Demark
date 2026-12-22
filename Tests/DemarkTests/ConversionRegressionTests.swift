@@ -11,6 +11,54 @@ import Testing
 
 @MainActor
 struct ConversionRegressionTests {
+    @Test(arguments: [ConversionEngine.turndown, .htmlToMd])
+    func ignoredTagsWinOverEngineRules(_ engine: ConversionEngine) async throws {
+        let service = Demark()
+        let html = """
+        <header>kept</header><aside><b>hidden</b></aside><p>paragraph</p>
+        <div>container</div><script>scriptText</script><strong>bold</strong>
+        """
+        let options = DemarkOptions(
+            engine: engine,
+            skipTags: ["div"],
+            ignoreTags: ["aside", "p", "div", "strong"],
+            emptyTags: ["aside"]
+        )
+        let result = try await service.convertToMarkdown(html, options: options)
+        #expect(result.contains("kept"))
+        for text in ["hidden", "paragraph", "container", "scriptText", "bold"] {
+            #expect(!result.contains(text))
+        }
+        let again = try await service.convertToMarkdown("<aside>visible</aside>", options: .init(engine: engine))
+        #expect(again.contains("visible"))
+    }
+
+    @Test(arguments: ["", " \t\n"])
+    func blankFiltersFailBeforeNavigation(_ blank: String) async throws {
+        let service = Demark()
+        let url = try #require(URL(string: "https://example.invalid"))
+        do {
+            _ = try await service.convertToMarkdown(url: url, loadingOptions: .init(timeout: 0, contentSelector: blank))
+            Issue.record("Expected a blank selector to fail")
+        } catch let DemarkError.invalidInput(message) {
+            #expect(message.contains("contentSelector"))
+        }
+        for options in [
+            DemarkOptions(skipTags: [blank]),
+            DemarkOptions(ignoreTags: ["div", blank]),
+            DemarkOptions(emptyTags: [blank]),
+        ] {
+            do {
+                _ = try await service.convertToMarkdown("<p>example</p>", options: options)
+                Issue.record("Expected a blank tag to fail")
+            } catch DemarkError.invalidInput {}
+            do {
+                _ = try await service.convertToMarkdown(url: url, options: options, loadingOptions: .init(timeout: 0))
+                Issue.record("Expected invalid tag filters to prevent navigation")
+            } catch DemarkError.invalidInput {}
+        }
+    }
+
     #if canImport(WebKit)
         @Test
         func skipTagPayloadIsInertAndOrdinaryTagsArePreserved() async throws {

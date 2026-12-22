@@ -40,6 +40,8 @@ func convertDocument(_ html: String) async throws -> String {
 }
 ```
 
+Tag lists may be empty. A blank entry in any list throws `.invalidInput` before conversion or navigation. Explicit `ignoreTags` entries take precedence over formatting, skipping and empty-tag rules in both engines.
+
 Turndown removes `script` and `style` by default and preserves `del`, `ins`, `sup`, and `sub` as HTML. The two engines do not promise byte-for-byte identical Markdown; compare them with representative input before changing engines.
 
 Skip-tag names are treated as data, including names containing quotes. Turndown parses input as a detached HTML fragment, so an unexpected closing `x-turndown` tag cannot discard the following content.
@@ -75,7 +77,7 @@ func convertArticle(at url: URL) async throws -> String {
 }
 ```
 
-A selector with no match throws `.contentSelectorNotFound`. Plain HTTP may require an App Transport Security exception in the host app.
+Use `nil` for the full document. A blank selector fails before navigation. Invalid CSS throws `.invalidInput` during extraction. A selector with no match throws `.contentSelectorNotFound`. Plain HTTP may require an App Transport Security exception in the host app.
 
 ## Errors
 

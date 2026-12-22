@@ -147,11 +147,21 @@ import Foundation
             let result: Any?
             if let selector = options.contentSelector {
                 result = try await webView.callAsyncJavaScript(
-                    "return document.querySelector(selector)?.outerHTML ?? null;",
+                    """
+                    try {
+                        return document.querySelector(selector)?.outerHTML ?? null;
+                    } catch (error) {
+                        if (error.name === 'SyntaxError') return false;
+                        throw error;
+                    }
+                    """,
                     arguments: ["selector": selector],
                     in: nil,
                     contentWorld: .page
                 )
+                if result is Bool {
+                    throw DemarkError.invalidInput("contentSelector is not valid CSS.")
+                }
                 if result == nil || result is NSNull {
                     throw DemarkError.contentSelectorNotFound(selector)
                 }
