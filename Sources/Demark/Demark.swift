@@ -19,6 +19,21 @@ public final class Demark {
     /// Retries a failed Turndown conversion with html-to-md. Cancellation skips the fallback.
     public func convertToMarkdown(_ html: String, options: DemarkOptions = DemarkOptions()) async throws -> String {
         try Task.checkCancellation()
+        try validateTagFilters(options)
+        return try await convertHTML(html, options: options)
+    }
+
+    private func validateTagFilters(_ options: DemarkOptions) throws {
+        for (name, tags) in [
+            ("skipTags", options.skipTags),
+            ("ignoreTags", options.ignoreTags),
+            ("emptyTags", options.emptyTags),
+        ] where tags.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+            throw DemarkError.invalidInput("\(name) must not contain a blank tag name.")
+        }
+    }
+
+    private func convertHTML(_ html: String, options: DemarkOptions) async throws -> String {
         guard !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DemarkError.emptyResult
         }
@@ -55,8 +70,14 @@ public final class Demark {
             throw DemarkError.invalidURLScheme("Only http and https URLs are supported, got: \(url.scheme ?? "nil")")
         }
 
+        if loadingOptions.contentSelector?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
+            throw DemarkError
+                .invalidInput("contentSelector must be a nonblank CSS selector. Use nil for the full page.")
+        }
+        try validateTagFilters(options)
         let html = try await urlLoadingRuntime.loadAndExtract(url: url, options: loadingOptions)
-        return try await convertToMarkdown(html, options: options)
+        try Task.checkCancellation()
+        return try await convertHTML(html, options: options)
     }
 
     private func normalizeMarkdown(_ markdown: String, bulletMarker: String) -> String {

@@ -204,6 +204,17 @@ struct DemarkURLLoadingIntegrationTests {
         #expect(!markdown.contains("Example Domain"))
     }
 
+    @Test("Malformed CSS reports invalid input")
+    func invalidCSSSelector() async throws {
+        let url = try #require(URL(string: "https://example.com"))
+        do {
+            _ = try await Demark().convertToMarkdown(url: url, loadingOptions: .init(contentSelector: "["))
+            Issue.record("Expected malformed CSS to fail")
+        } catch let DemarkError.invalidInput(message) {
+            #expect(message.contains("contentSelector"))
+        }
+    }
+
     @Test("Content selector not found throws error")
     func contentSelectorNotFound() async throws {
         let service = Demark()

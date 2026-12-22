@@ -36,9 +36,15 @@ import Foundation
                 service.keep(['del', 'ins', 'sup', 'sub']);
                 service.remove(['script', 'style']);
                 if (skipTags.length) service.keep(skipTags);
-                if (ignoreTags.length) service.remove(ignoreTags);
                 const holder = document.createElement('template');
                 holder.innerHTML = html;
+                // Built-in rules and keep() take precedence over remove() in Turndown.
+                if (ignoreTags.length) {
+                    const ignored = new Set(ignoreTags.map(tag => tag.toLowerCase()));
+                    for (const element of holder.content.querySelectorAll('*')) {
+                        if (ignored.has(element.localName.toLowerCase())) element.remove();
+                    }
+                }
                 return service.turndown(holder.content);
                 """,
                 arguments: [

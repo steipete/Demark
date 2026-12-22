@@ -31,7 +31,7 @@ import Foundation
             let function = try loadConverter()
             // Match the line endings produced by JavaScript template literals, including inside code blocks.
             let input = html.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-            guard let result = function.call(withArguments: [input, buildOptionsDict(options)]),
+            guard let result = function.call(withArguments: [input, buildOptionsDict(options), true]),
                   !result.isUndefined, let markdown = result.toString()
             else {
                 throw DemarkError.conversionFailed
@@ -53,14 +53,19 @@ import Foundation
 
         private func buildOptionsDict(_ options: DemarkOptions) -> [String: Any] {
             var optionsDict: [String: Any] = [:]
-            if !options.skipTags.isEmpty {
-                optionsDict["skipTags"] = options.skipTags
+            // html-to-md 0.8.8 checks skip/empty before ignore. Replace the supplied lists
+            // instead of appending to its defaults so an ignored container cannot leak its contents.
+            let ignored = Set(options.ignoreTags.map { $0.lowercased() })
+            if !options.skipTags.isEmpty || !ignored.isEmpty {
+                let defaults = ["div", "html", "body", "nav", "section", "footer", "main", "aside", "article", "header"]
+                optionsDict["skipTags"] = (defaults + options.skipTags).filter { !ignored.contains($0.lowercased()) }
             }
-            if !options.ignoreTags.isEmpty {
-                optionsDict["ignoreTags"] = options.ignoreTags
+            if !ignored.isEmpty {
+                let defaults = ["", "style", "head", "!doctype", "form", "svg", "noscript", "script", "meta"]
+                optionsDict["ignoreTags"] = defaults + ignored.sorted()
             }
             if !options.emptyTags.isEmpty {
-                optionsDict["emptyTags"] = options.emptyTags
+                optionsDict["emptyTags"] = options.emptyTags.filter { !ignored.contains($0.lowercased()) }
             }
             if options.bulletListMarker != "-" {
                 optionsDict["bulletMarker"] = options.bulletListMarker

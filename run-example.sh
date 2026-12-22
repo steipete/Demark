@@ -5,6 +5,20 @@
 
 set -e
 
+usage() {
+    echo "Usage: ./run-example.sh [--help | --version]"
+    echo "Build and run the Demark macOS example."
+}
+
+if (( $# > 0 )); then
+    case "$1" in
+        -h|--help) usage ;;
+        --version) cat "$(dirname "$0")/VERSION" ;;
+        *) usage >&2; exit 2 ;;
+    esac
+    exit 0
+fi
+
 echo "🚀 Building and running Demark Example App..."
 echo
 

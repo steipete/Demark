@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show help and the package version from `run-example.sh` without launching the app.
+- Honor ignored tags even when an engine would otherwise format or unwrap them. Reject blank filter entries and blank page selectors before conversion or loading, and report invalid CSS as invalid input.
+
 ## [1.2.3] - 2026-12-21
 
 **Highlights:** Both engines now throw `CancellationError` when you cancel an HTML conversion. Large URL timeouts and idle delays no longer overflow.
