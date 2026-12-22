@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- Show help and the package version from `run-example.sh` without launching the app.
+## [1.2.4] - 2026-12-22
+
+**Highlights:** Both engines now remove ignored tags and their contents, even when they would normally format or keep the text.
+
 - Honor ignored tags even when an engine would otherwise format or unwrap them. Reject blank filter entries and blank page selectors before conversion or loading, and report invalid CSS as invalid input.
+- Show help and the package version from `run-example.sh` without launching the app.
 
 ## [1.2.3] - 2026-12-21
 
